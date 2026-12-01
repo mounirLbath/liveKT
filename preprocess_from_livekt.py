@@ -32,7 +32,9 @@ def dataset_up_to_T(df_pivot, T, i_train, i_test, skill=False, pad_val=-1, kfold
           pykt generate_sequences will pad to maxlen).
     """
     i_test_set = set(i_test)
-    i_train_list = np.asarray([idx for idx in df_pivot.index if idx not in i_test_set])
+    # Use live_kt's training users as given. Users in neither i_train nor i_test
+    # (held-out users with no attempt at T) are left out, as in live_kt.
+    i_train_list = np.asarray([idx for idx in sorted(i_train) if idx not in i_test_set])
     # Assign fold 0..kfold-1 to train users (deterministic by position) so pykt loader gets train/valid
     train_fold_by_idx = {}
     for pos, idx in enumerate(i_train_list):
@@ -41,8 +43,10 @@ def dataset_up_to_T(df_pivot, T, i_train, i_test, skill=False, pad_val=-1, kfold
     for idx in df_pivot.index:
         if idx in i_test_set:
             fold = -1
-        else:
+        elif idx in train_fold_by_idx:
             fold = train_fold_by_idx[idx]
+        else:
+            continue
         # print(df_pivot.columns)
         uid = df_pivot.loc[idx, "user"]  # Was user_id
         qs, cs, rs = [], [], []
